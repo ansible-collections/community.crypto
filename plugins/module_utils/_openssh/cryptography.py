@@ -89,6 +89,19 @@ except ImportError:  # pragma: no cover
 
     HAS_MLDSA_SUPPORT = False
 
+try:
+    from cryptography.hazmat.primitives.serialization.ssh import (
+        MLDSA44Ed25519PrivateKey,
+    )
+
+    HAS_MLDSA44ED25519_SUPPORT = True
+except ImportError:  # pragma: no cover
+
+    class MLDSA44Ed25519PrivateKey:  # type: ignore[no-redef]
+        pass
+
+    HAS_MLDSA44ED25519_SUPPORT = False
+
 from ansible_collections.community.crypto.plugins.module_utils._crypto.cryptography_support import (
     is_potential_certificate_issuer_private_key,
 )
@@ -726,6 +739,10 @@ def load_privatekey(
     except UnsupportedAlgorithm as e:
         raise InvalidAlgorithmError(e) from e
 
+    if isinstance(privatekey, MLDSA44Ed25519PrivateKey):
+        raise InvalidPrivateKeyFileError(
+            f"{privatekey} is not a supported private key type"
+        )
     if not is_potential_certificate_issuer_private_key(privatekey) or isinstance(
         privatekey,
         (
