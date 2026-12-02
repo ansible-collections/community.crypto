@@ -205,7 +205,11 @@ def cryptography_get_extensions_from_cert(
             crit = backend._lib.X509_EXTENSION_get_critical(ext)
             data = backend._lib.X509_EXTENSION_get_data(ext)
             backend.openssl_assert(data != backend._ffi.NULL)
-            der = backend._ffi.buffer(data.data, data.length)[:]
+            asn1_str = backend._ffi.cast("ASN1_STRING *", data)
+            der = backend._ffi.buffer(
+                backend._lib.ASN1_STRING_get0_data(asn1_str),
+                backend._lib.ASN1_STRING_length(asn1_str),
+            )[:]
             entry = {
                 "critical": (crit == 1),
                 "value": base64.b64encode(der).decode("ascii"),
@@ -272,7 +276,11 @@ def cryptography_get_extensions_from_csr(
             crit = backend._lib.X509_EXTENSION_get_critical(ext)
             data = backend._lib.X509_EXTENSION_get_data(ext)
             backend.openssl_assert(data != backend._ffi.NULL)
-            der: bytes = backend._ffi.buffer(data.data, data.length)[:]  # type: ignore
+            asn1_str = backend._ffi.cast("ASN1_STRING *", data)
+            der: bytes = backend._ffi.buffer(  # type: ignore
+                backend._lib.ASN1_STRING_get0_data(asn1_str),
+                backend._lib.ASN1_STRING_length(asn1_str),
+            )[:]
             entry = {
                 "critical": (crit == 1),
                 "value": base64.b64encode(der).decode("ascii"),
