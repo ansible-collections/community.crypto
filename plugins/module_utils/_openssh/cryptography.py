@@ -112,8 +112,15 @@ if t.TYPE_CHECKING:  # pragma: no cover
     ]
 
     from cryptography.hazmat.primitives.asymmetric.types import (
-        PublicKeyTypes as AllPublicKeyTypes,
+        PublicKeyTypes as AllPublicKeyTypes_,
     )
+    from cryptography.hazmat.primitives.serialization.ssh import (
+        MLDSA44Ed25519PublicKey,
+    )
+
+    AllPublicKeyTypes = t.Union[  # noqa: UP007
+        AllPublicKeyTypes_, MLDSA44Ed25519PublicKey
+    ]
 
 
 _TEXT_ENCODING = "UTF-8"
