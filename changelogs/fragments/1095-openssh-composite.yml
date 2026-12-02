@@ -1,0 +1,2 @@
+bugfixes:
+  - "openssh_keypair - explicitly reject not yet supported composite ML-DSA-44 and Ed25519 keys in cryptography backend (https://github.com/ansible-collections/community.crypto/pull/1095)."
