@@ -727,14 +727,9 @@ def load_privatekey(
         raise InvalidAlgorithmError(e) from e
 
     if not is_potential_certificate_issuer_private_key(privatekey) or isinstance(
-        privatekey, Ed448PrivateKey
-    ):
-        raise InvalidPrivateKeyFileError(
-            f"{privatekey} is not a supported private key type"
-        )
-    if isinstance(
         privatekey,
         (
+            Ed448PrivateKey,
             MLDSA44PrivateKey,
             MLDSA65PrivateKey,
             MLDSA87PrivateKey,
