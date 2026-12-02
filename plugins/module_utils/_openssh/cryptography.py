@@ -711,15 +711,14 @@ def load_privatekey(
                 data=content,
                 password=passphrase,
             )
-        except ValueError as exc:
+        except ValueError:
+            if key_format != "SSH":
+                raise
             # Revert to PEM if key could not be loaded in SSH format
-            if key_format == "SSH":
-                privatekey = privatekey_loaders["PEM"](
-                    data=content,
-                    password=passphrase,
-                )
-            else:
-                raise InvalidPrivateKeyFileError(exc) from exc
+            privatekey = privatekey_loaders["PEM"](
+                data=content,
+                password=passphrase,
+            )
     except ValueError as e:
         raise InvalidPrivateKeyFileError(e) from e
     except TypeError as e:
