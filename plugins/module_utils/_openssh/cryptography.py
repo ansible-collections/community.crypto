@@ -265,9 +265,7 @@ class AsymmetricKeypair:
             publickey = privatekey.public_key()
         else:
             # TODO: Maybe we should check whether the public key actually fits the private key?
-            publickey = load_publickey(
-                path=str(path) + ".pub", key_format=public_key_format
-            )
+            publickey = load_publickey(path=f"{path}.pub", key_format=public_key_format)
 
         # Ed25519 keys are always of size 256 and do not have a key_size attribute
         if isinstance(privatekey, Ed25519PrivateKey):
@@ -489,7 +487,7 @@ class OpensshKeypair:
         if no_public_key:
             comment = ""
         else:
-            comment = extract_comment(str(path) + ".pub")
+            comment = extract_comment(f"{path}.pub")
 
         asym_keypair = AsymmetricKeypair.load(
             path=path,
