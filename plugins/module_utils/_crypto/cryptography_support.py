@@ -185,6 +185,10 @@ def cryptography_get_extensions_from_cert(
         from cryptography.hazmat.backends import default_backend
 
         backend = default_backend()
+        # Since cryptography 51.0.0 pylint knows that backend doesn't contain most things.
+        # Since this branch is only for older cryptography versions, there's no need to
+        # let pylint check this.
+        # pylint: disable=no-member
 
         # We access a *lot* of internal APIs here, so let's disable that message...
         # pylint: disable=protected-access
@@ -238,6 +242,10 @@ def cryptography_get_extensions_from_csr(
         from cryptography.hazmat.backends import default_backend
 
         backend = default_backend()
+        # Since cryptography 51.0.0 pylint knows that backend doesn't contain most things.
+        # Since this branch is only for older cryptography versions, there's no need to
+        # let pylint check this.
+        # pylint: disable=no-member
 
         # We access a *lot* of internal APIs here, so let's disable that message...
         # pylint: disable=protected-access
@@ -958,6 +966,10 @@ def _parse_pkcs12_35_0_0(
         from cryptography.hazmat.backends import default_backend
 
         backend = default_backend()
+        # Since cryptography 51.0.0 pylint knows that backend doesn't contain most things.
+        # Since this branch is only for older cryptography versions, there's no need to
+        # let pylint check this.
+        # pylint: disable=no-member
 
         # We access a *lot* of internal APIs here, so let's disable that message...
         # pylint: disable=protected-access
