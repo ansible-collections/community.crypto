@@ -219,10 +219,7 @@ except ImportError:
     pass
 
 if t.TYPE_CHECKING:  # pragma: no cover
-    from cryptography.hazmat.primitives.asymmetric.types import (
-        PrivateKeyTypes,
-        PublicKeyTypes,
-    )
+    from cryptography.hazmat.primitives.asymmetric.types import PrivateKeyTypes
 
 
 class PublicKeyError(OpenSSLObjectError):
@@ -339,7 +336,6 @@ class PublicKey(OpenSSLObject):
             ):
                 return False
 
-            current_publickey: PublicKeyTypes
             try:
                 with open(self.path, "rb") as public_key_fh:
                     publickey_content = public_key_fh.read()
@@ -348,10 +344,10 @@ class PublicKey(OpenSSLObject):
                     self.publickey_bytes = publickey_content
                 if self.format == "OpenSSH":
                     # Read and dump public key. Makes sure that the comment is stripped off.
-                    current_publickey = crypto_serialization.load_ssh_public_key(
+                    current_ssh_publickey = crypto_serialization.load_ssh_public_key(
                         publickey_content
                     )
-                    publickey_content = current_publickey.public_bytes(
+                    publickey_content = current_ssh_publickey.public_bytes(
                         crypto_serialization.Encoding.OpenSSH,
                         crypto_serialization.PublicFormat.OpenSSH,
                     )

@@ -89,6 +89,19 @@ except ImportError:  # pragma: no cover
 
     HAS_MLDSA_SUPPORT = False
 
+try:
+    from cryptography.hazmat.primitives.serialization.ssh import (
+        MLDSA44Ed25519PrivateKey,
+    )
+
+    HAS_MLDSA44ED25519_SUPPORT = True
+except ImportError:  # pragma: no cover
+
+    class MLDSA44Ed25519PrivateKey:  # type: ignore[no-redef]
+        pass
+
+    HAS_MLDSA44ED25519_SUPPORT = False
+
 from ansible_collections.community.crypto.plugins.module_utils._crypto.cryptography_support import (
     is_potential_certificate_issuer_private_key,
 )
@@ -112,8 +125,15 @@ if t.TYPE_CHECKING:  # pragma: no cover
     ]
 
     from cryptography.hazmat.primitives.asymmetric.types import (
-        PublicKeyTypes as AllPublicKeyTypes,
+        PublicKeyTypes as AllPublicKeyTypes_,
     )
+    from cryptography.hazmat.primitives.serialization.ssh import (
+        MLDSA44Ed25519PublicKey,
+    )
+
+    AllPublicKeyTypes = t.Union[  # noqa: UP007
+        AllPublicKeyTypes_, MLDSA44Ed25519PublicKey
+    ]
 
 
 _TEXT_ENCODING = "UTF-8"
@@ -265,9 +285,7 @@ class AsymmetricKeypair:
             publickey = privatekey.public_key()
         else:
             # TODO: Maybe we should check whether the public key actually fits the private key?
-            publickey = load_publickey(
-                path=str(path) + ".pub", key_format=public_key_format
-            )
+            publickey = load_publickey(path=f"{path}.pub", key_format=public_key_format)
 
         # Ed25519 keys are always of size 256 and do not have a key_size attribute
         if isinstance(privatekey, Ed25519PrivateKey):
@@ -489,7 +507,7 @@ class OpensshKeypair:
         if no_public_key:
             comment = ""
         else:
-            comment = extract_comment(str(path) + ".pub")
+            comment = extract_comment(f"{path}.pub")
 
         asym_keypair = AsymmetricKeypair.load(
             path=path,
@@ -706,15 +724,14 @@ def load_privatekey(
                 data=content,
                 password=passphrase,
             )
-        except ValueError as exc:
+        except ValueError:
+            if key_format != "SSH":
+                raise
             # Revert to PEM if key could not be loaded in SSH format
-            if key_format == "SSH":
-                privatekey = privatekey_loaders["PEM"](
-                    data=content,
-                    password=passphrase,
-                )
-            else:
-                raise InvalidPrivateKeyFileError(exc) from exc
+            privatekey = privatekey_loaders["PEM"](
+                data=content,
+                password=passphrase,
+            )
     except ValueError as e:
         raise InvalidPrivateKeyFileError(e) from e
     except TypeError as e:
@@ -722,15 +739,14 @@ def load_privatekey(
     except UnsupportedAlgorithm as e:
         raise InvalidAlgorithmError(e) from e
 
-    if not is_potential_certificate_issuer_private_key(privatekey) or isinstance(
-        privatekey, Ed448PrivateKey
-    ):
+    if isinstance(privatekey, MLDSA44Ed25519PrivateKey):
         raise InvalidPrivateKeyFileError(
             f"{privatekey} is not a supported private key type"
         )
-    if isinstance(
+    if not is_potential_certificate_issuer_private_key(privatekey) or isinstance(
         privatekey,
         (
+            Ed448PrivateKey,
             MLDSA44PrivateKey,
             MLDSA65PrivateKey,
             MLDSA87PrivateKey,
