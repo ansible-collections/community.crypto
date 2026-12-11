@@ -2076,3 +2076,18 @@ releases:
       - 1092-acme-ca_path.yml
       - 3.6.0.yml
     release_date: '2026-11-22'
+  3.6.1:
+    changes:
+      bugfixes:
+        - openssh_keypair - explicitly reject not yet supported composite ML-DSA-44
+          and Ed25519 keys in cryptography backend (https://github.com/ansible-collections/community.crypto/pull/1095).
+        - openssl_privatekey_info module, openssl_privatekey_info filter plugin -
+          do not register dictionary keys in the ``private_data`` data structure as
+          secrets. This is only relevant when ``return_private_key_data=true`` is
+          passed (https://github.com/ansible-collections/community.crypto/pull/1096).
+      release_summary: Bugfix release.
+    fragments:
+      - 1095-openssh-composite.yml
+      - 1096-secrets.yml
+      - 3.6.1.yml
+    release_date: '2026-12-11'

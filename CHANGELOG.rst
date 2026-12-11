@@ -4,6 +4,20 @@ Community Crypto Release Notes
 
 .. contents:: Topics
 
+v3.6.1
+======
+
+Release Summary
+---------------
+
+Bugfix release.
+
+Bugfixes
+--------
+
+- openssh_keypair - explicitly reject not yet supported composite ML-DSA-44 and Ed25519 keys in cryptography backend (https://github.com/ansible-collections/community.crypto/pull/1095).
+- openssl_privatekey_info module, openssl_privatekey_info filter plugin - do not register dictionary keys in the ``private_data`` data structure as secrets. This is only relevant when ``return_private_key_data=true`` is passed (https://github.com/ansible-collections/community.crypto/pull/1096).
+
 v3.6.0
 ======
 
