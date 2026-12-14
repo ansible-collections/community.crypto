@@ -3,14 +3,27 @@
 # GNU General Public License v3.0+ (see LICENSES/GPL-3.0-or-later.txt or https://www.gnu.org/licenses/gpl-3.0.txt)
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+- name: Define some facts
+  ansible.builtin.set_fact:
+    # Note that Pebble coming with ansible-core devel doesn't yet support ML-DSA account keys,
+    # so we're saying >= 2.24 here. This needs to be adjust once ansible-core devel's Pebble
+    # has been updated.
+    supports_mldsa: >-
+      {{
+        select_crypto_backend == 'cryptography' and
+        cryptography_version is version('47.0.0', '>=') and
+        ansible_version.full is version('2.24', '>=')
+      }}
+
 - block:
     - name: Generate account keys
       community.crypto.openssl_privatekey:
         path: "{{ remote_tmp_dir }}/{{ item.name }}.pem"
         passphrase: "{{ item.pass | default(omit) | default(omit, true) }}"
-        type: ECC
-        curve: secp256r1
+        type: "{{ item.type }}"
+        curve: "{{ item.curve | default(omit) }}"
         force: true
+      when: item.when | default(true)
       loop: "{{ account_keys }}"
 
     - name: Parse account keys (to ease debugging some test failures)
@@ -18,16 +31,36 @@
         path: "{{ remote_tmp_dir }}/{{ item.name }}.pem"
         passphrase: "{{ item.pass | default(omit) | default(omit, true) }}"
         return_private_key_data: true
+      when: item.when | default(true)
       loop: "{{ account_keys }}"
 
   vars:
     account_keys:
       - name: accountkey
+        type: ECC
+        curve: secp256r1
       - name: accountkey2
+        type: ECC
+        curve: secp256r1
         pass: "{{ 'hunter2' if select_crypto_backend != 'openssl' else '' }}"
       - name: accountkey3
+        type: ECC
+        curve: secp256r1
       - name: accountkey4
+        type: ECC
+        curve: secp256r1
       - name: accountkey5
+        type: ECC
+        curve: secp256r1
+      - name: accountkey-ml-dsa-44
+        type: ML-DSA-44
+        when: "{{ supports_mldsa }}"
+      - name: accountkey-ml-dsa-65
+        type: ML-DSA-65
+        when: "{{ supports_mldsa }}"
+      - name: accountkey-ml-dsa-87
+        type: ML-DSA-87
+        when: "{{ supports_mldsa }}"
 
 - name: Do not try to create account
   community.crypto.acme_account:
@@ -305,3 +338,24 @@
       alg: HS512
       key: zWNDZM6eQGHWpSRTPal5eIUYFTu7EajVIoguysqZ9wG44nMEtx3MUAsUDkMTQ12W
 - ansible.builtin.debug: var=account_created_eab
+
+- name: Test ML-DSA keys
+  when: supports_mldsa
+  block:
+    - name: Create account with ML-DSA key
+      community.crypto.acme_account:
+        select_crypto_backend: "{{ select_crypto_backend }}"
+        account_key_src: "{{ remote_tmp_dir }}/{{ item }}.pem"
+        acme_version: 2
+        acme_directory: "{{ acme_directory_url }}"
+        validate_certs: "{{ ansible_version.full is version('2.23', '>=') }}"
+        state: present
+        allow_creation: true
+        terms_agreed: true
+        contact:
+          - mailto:example@example.org
+      loop:
+        - accountkey-ml-dsa-44
+        - accountkey-ml-dsa-65
+        - accountkey-ml-dsa-87
+      register: mldsa_accounts_created

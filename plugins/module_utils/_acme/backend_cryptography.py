@@ -80,6 +80,14 @@ else:
     )
     CRYPTOGRAPHY_ERROR = None  # pylint: disable=invalid-name
 
+try:
+    # Supported since cryptography 47.0.0
+    import cryptography.hazmat.primitives.asymmetric.mldsa
+except ImportError:
+    CRYPTOGRAPHY_HAS_MLDSA = False
+else:
+    CRYPTOGRAPHY_HAS_MLDSA = True
+
 if t.TYPE_CHECKING:  # pragma: no cover
     import datetime
 
@@ -290,6 +298,42 @@ class CryptographyBackend(CryptoBackend):
                 "hash": hashalg,
                 "point_size": point_size,
             }
+        if CRYPTOGRAPHY_HAS_MLDSA and isinstance(
+            key, cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey
+        ):
+            return {
+                "key_obj": key,
+                "alg": "ML-DSA-44",
+                "jwk": {
+                    "kty": "AKP",
+                    "alg": "ML-DSA-44",
+                    "pub": nopad_b64(key.public_key().public_bytes_raw()),
+                },
+            }
+        if CRYPTOGRAPHY_HAS_MLDSA and isinstance(
+            key, cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey
+        ):
+            return {
+                "key_obj": key,
+                "alg": "ML-DSA-65",
+                "jwk": {
+                    "kty": "AKP",
+                    "alg": "ML-DSA-65",
+                    "pub": nopad_b64(key.public_key().public_bytes_raw()),
+                },
+            }
+        if CRYPTOGRAPHY_HAS_MLDSA and isinstance(
+            key, cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey
+        ):
+            return {
+                "key_obj": key,
+                "alg": "ML-DSA-87",
+                "jwk": {
+                    "kty": "AKP",
+                    "alg": "ML-DSA-87",
+                    "pub": nopad_b64(key.public_key().public_bytes_raw()),
+                },
+            }
         raise KeyParsingError(f'unknown key type "{type(key)}"')
 
     def sign(
@@ -325,6 +369,15 @@ class CryptographyBackend(CryptoBackend):
             rr = convert_int_to_hex(r, digits=2 * key_data["point_size"])
             ss = convert_int_to_hex(s, digits=2 * key_data["point_size"])
             signature = binascii.unhexlify(rr) + binascii.unhexlify(ss)
+        elif CRYPTOGRAPHY_HAS_MLDSA and isinstance(
+            key_data["key_obj"],
+            (
+                cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA44PrivateKey,
+                cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA65PrivateKey,
+                cryptography.hazmat.primitives.asymmetric.mldsa.MLDSA87PrivateKey,
+            ),
+        ):
+            signature = key_data["key_obj"].sign(sign_payload, None)
         else:
             raise AssertionError("Can never be reached")  # pragma: no cover
 
