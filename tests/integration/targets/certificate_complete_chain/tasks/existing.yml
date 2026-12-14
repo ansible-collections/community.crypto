@@ -25,20 +25,43 @@
     root: "{{ lookup('file', 'cert1-root.pem', rstrip=False) }}"
 
 - block:
-    - name: Find rootchain for cert 1 using intermediate and root PEM
+    - name: Create a directory for intermediate certificates
+      ansible.builtin.file:
+        path: '{{ remote_tmp_dir }}/files/intermediates'
+        state: directory
+        mode: '0700'
+    - name: Copy the intermediate certificate chain for cert 1 into the directory
+      ansible.builtin.copy:
+        src: cert1-chain.pem
+        dest: '{{ remote_tmp_dir }}/files/intermediates/cert1-chain.pem'
+        mode: '0600'
+    - name: Complete the chain for cert 1 using PEM files or directories
       community.crypto.certificate_complete_chain:
         input_chain: '{{ cert }}'
         intermediate_certificates:
-          - '{{ remote_tmp_dir }}/files/cert1-chain.pem'
+          - '{{ remote_tmp_dir }}/files/{{ source.intermediate }}'
         root_certificates:
-          - '{{ remote_tmp_dir }}/files/roots.pem'
+          - '{{ remote_tmp_dir }}/files/{{ source.root }}'
+      loop:
+        - intermediate: cert1-chain.pem
+          root: roots.pem
+        - intermediate: intermediates/
+          root: cert1-root.pem
+        - intermediate: intermediates/
+          root: roots/
+      loop_control:
+        loop_var: source
       register: cert1_rootchain
     - name: Verify rootchain for cert 1
       ansible.builtin.assert:
         that:
-          - cert1_rootchain.complete_chain | join('') == (cert ~ chain ~ root)
-          - cert1_rootchain.chain[:-1] | join('') == chain
-          - cert1_rootchain.root == root
+          - result.complete_chain | join('') == (cert ~ chain ~ root)
+          - result.chain | join('') == (chain ~ root)
+          - result.root == root
+      loop: '{{ cert1_rootchain.results }}'
+      loop_control:
+        loop_var: result
+        label: '{{ result.source }}'
   vars:
     cert: "{{ lookup('file', 'cert1.pem', rstrip=False) }}"
     chain: "{{ lookup('file', 'cert1-chain.pem', rstrip=False) }}"
