@@ -10,7 +10,6 @@
     # has been updated.
     supports_mldsa: >-
       {{
-        select_crypto_backend == 'cryptography' and
         cryptography_version is version('47.0.0', '>=') and
         ansible_version.full is version('2.24', '>=')
       }}
