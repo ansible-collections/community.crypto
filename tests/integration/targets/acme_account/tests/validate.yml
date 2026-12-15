@@ -139,3 +139,11 @@
       - account_created_eab.results[1] is changed
       - account_created_eab.results[2] is failed
       - "'HS512 key must be at least 64 bytes long' in account_created_eab.results[2].msg"
+
+- name: Validate that the ML-DSA accounts have been created
+  when: supports_mldsa
+  ansible.builtin.assert:
+    that:
+      - mldsa_accounts_created.results[0] is changed
+      - mldsa_accounts_created.results[1] is changed
+      - mldsa_accounts_created.results[2] is changed
