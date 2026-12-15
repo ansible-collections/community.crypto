@@ -1,2 +1,2 @@
 minor_changes:
-  - "acme_* modules - support ML-DSA account keys for the cryptography backend (https://github.com/ansible-collections/community.crypto/issues/1098, https://github.com/ansible-collections/community.crypto/pull/1099)."
+  - "acme_* modules - support ML-DSA account keys (https://github.com/ansible-collections/community.crypto/issues/1098, https://github.com/ansible-collections/community.crypto/pull/1099, https://github.com/ansible-collections/community.crypto/pull/1100)."

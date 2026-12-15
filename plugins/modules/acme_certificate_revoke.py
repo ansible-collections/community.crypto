@@ -48,7 +48,7 @@ options:
   account_key_src:
     description:
       - Path to a file containing the ACME account RSA or Elliptic Curve key.
-        When using the cryptography backend, ML-DSA keys are also supported since community.crypto 3.7.0.
+        ML-DSA keys are also supported since community.crypto 3.7.0.
       - RSA keys can be created with C(openssl rsa ...). Elliptic curve keys can be created with C(openssl ecparam -genkey
         ...). Any other tool creating private keys in PEM format can be used as well.
       - Mutually exclusive with O(account_key_content).
@@ -56,7 +56,7 @@ options:
   account_key_content:
     description:
       - Content of the ACME account RSA or Elliptic Curve key.
-        When using the cryptography backend, ML-DSA keys are also supported since community.crypto 3.7.0.
+        ML-DSA keys are also supported since community.crypto 3.7.0.
       - Note that exactly one of O(account_key_src), O(account_key_content), O(private_key_src), or O(private_key_content)
         must be specified.
       - 'I(Warning): the content will be written into a temporary file, which will be deleted by Ansible when the module completes.

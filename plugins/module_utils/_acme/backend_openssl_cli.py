@@ -120,6 +120,39 @@ def _extract_octets(
     raise BackendException(f"No '{name}' octet string found")
 
 
+def _extract_pkey_key(
+    out_text: str, *, key_file: str | None = None
+) -> dict[str, t.Any]:
+    matcher = re.match(r"^([A-Za-z0-9 -]+) Private-Key:", out_text.strip())
+    if matcher is None:
+        raise KeyParsingError("cannot parse PKCS#8 key: key type not found")
+    key_type = matcher.group(1)
+    if key_type not in ("ML-DSA-44", "ML-DSA-65", "ML-DSA-87"):
+        raise KeyParsingError(
+            f"cannot parse PKCS#8 key: key type {key_type!r} not supported"
+        )
+
+    matcher = re.search(
+        r"pub:\n\s+([a-f0-9:\s]+?)\n(?:$|[A-Za-z0-9]{3-99}:\n)",
+        out_text,
+        re.MULTILINE | re.DOTALL,
+    )
+    if matcher is None:
+        raise KeyParsingError(f"cannot parse {key_type} key: public bytes not found")
+    pub_hex = matcher.group(1)
+
+    return {
+        "key_file": key_file,
+        "type": "ml-dsa",
+        "alg": key_type,
+        "jwk": {
+            "kty": "AKP",
+            "alg": key_type,
+            "pub": nopad_b64(_decode_octets(pub_hex)),
+        },
+    }
+
+
 def _extract_rsa_key(out_text: str, *, key_file: str | None = None) -> dict[str, t.Any]:
     matcher = re.search(
         r"modulus:\n\s+(?:00:)?([a-f0-9\:\s]+?)\npublicExponent",
@@ -262,13 +295,17 @@ class OpenSSLCLIBackend(CryptoBackend):
                 if m is not None:
                     account_key_type = m.group(1).lower()
                     break
+                m = re.match(r"^\s*-{5,}BEGIN\s+PRIVATE\s+KEY-{5,}\s*$", line)
+                if m is not None:
+                    account_key_type = "pkey"
+                    break
         if account_key_type is None:
             # This happens for example if openssl_privatekey created this key
             # (as opposed to the OpenSSL binary). For now, we assume this is
             # an RSA key.
             # FIXME: add some kind of auto-detection
             account_key_type = "rsa"
-        if account_key_type not in ("rsa", "ec"):
+        if account_key_type not in ("rsa", "ec", "pkey"):
             raise KeyParsingError(f'unknown key type "{account_key_type}"')
 
         openssl_keydump_cmd = [
@@ -291,6 +328,10 @@ class OpenSSLCLIBackend(CryptoBackend):
 
         out_text = to_text(out, errors="surrogate_or_strict")
 
+        if account_key_type == "pkey":
+            return _extract_pkey_key(
+                out_text, key_file=str(key_file) if key_file is not None else None
+            )
         if account_key_type == "rsa":
             return _extract_rsa_key(
                 out_text, key_file=str(key_file) if key_file is not None else None
@@ -312,6 +353,7 @@ class OpenSSLCLIBackend(CryptoBackend):
                 binascii.hexlify(base64.urlsafe_b64decode(key_data["jwk"]["k"]))
             ).decode("ascii")
             cmd_postfix = [
+                f"-{key_data['hash']}",
                 "-mac",
                 "hmac",
                 "-macopt",
@@ -320,10 +362,11 @@ class OpenSSLCLIBackend(CryptoBackend):
             ]
         else:
             cmd_postfix = ["-sign", key_data["key_file"]]
+            if key_data["type"] != "ml-dsa":
+                cmd_postfix.insert(0, f"-{key_data['hash']}")
         openssl_sign_cmd = [
             self.openssl_binary,
             "dgst",
-            f"-{key_data['hash']}",
         ] + cmd_postfix
 
         out: bytes | str

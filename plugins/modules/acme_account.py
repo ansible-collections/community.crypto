@@ -79,7 +79,7 @@ options:
   new_account_key_src:
     description:
       - Path to a file containing the ACME account RSA or Elliptic Curve key to change to.
-        When using the cryptography backend, ML-DSA keys are also supported since community.crypto 3.7.0.
+        ML-DSA keys are also supported since community.crypto 3.7.0.
       - Same restrictions apply as to O(account_key_src).
       - Mutually exclusive with O(new_account_key_content).
       - Required if O(new_account_key_content) is not used and O(state) is V(changed_key).
@@ -87,7 +87,7 @@ options:
   new_account_key_content:
     description:
       - Content of the ACME account RSA or Elliptic Curve key to change to.
-        When using the cryptography backend, ML-DSA keys are also supported since community.crypto 3.7.0.
+        ML-DSA keys are also supported since community.crypto 3.7.0.
       - Same restrictions apply as to O(account_key_content).
       - Mutually exclusive with O(new_account_key_src).
       - Required if O(new_account_key_src) is not used and O(state) is V(changed_key).
