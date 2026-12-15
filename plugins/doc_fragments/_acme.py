@@ -88,6 +88,7 @@ options:
   account_key_src:
     description:
       - Path to a file containing the ACME account RSA or Elliptic Curve key.
+        When using the cryptography backend, ML-DSA keys are also supported since community.crypto 3.7.0.
       - "For Elliptic Curve keys only the following curves are supported: V(secp256r1), V(secp384r1), and V(secp521r1)."
       - 'Private keys can be created with the M(community.crypto.openssl_privatekey) or M(community.crypto.openssl_privatekey_pipe)
         modules. If the requisite (cryptography) is not available, keys can also be created directly with the C(openssl) command
@@ -101,6 +102,7 @@ options:
   account_key_content:
     description:
       - Content of the ACME account RSA or Elliptic Curve key.
+        When using the cryptography backend, ML-DSA keys are also supported since community.crypto 3.7.0.
       - "For Elliptic Curve keys only the following curves are supported: V(secp256r1), V(secp384r1), and V(secp521r1)."
       - Mutually exclusive with O(account_key_src).
       - Required if O(account_key_src) is not used.
