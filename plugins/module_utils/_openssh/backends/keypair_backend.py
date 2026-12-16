@@ -104,7 +104,7 @@ class KeypairBackend(OpensshModule, metaclass=abc.ABCMeta):
             # User input is ignored for fixed-size key types; ssh-keygen output decides reported size
             result = None
         else:
-            return self.module.fail_json(
+            return self.module.fail_json(  # type: ignore[unreachable]
                 msg=f"{self.type} is not a valid value for key type"
             )
 
