@@ -4,6 +4,19 @@ Community Crypto Release Notes
 
 .. contents:: Topics
 
+v3.7.0
+======
+
+Release Summary
+---------------
+
+Feature release.
+
+Minor Changes
+-------------
+
+- acme_* modules - support ML-DSA account keys (https://github.com/ansible-collections/community.crypto/issues/1098, https://github.com/ansible-collections/community.crypto/pull/1099, https://github.com/ansible-collections/community.crypto/pull/1100).
+
 v3.6.1
 ======
 

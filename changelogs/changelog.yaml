@@ -2091,3 +2091,13 @@ releases:
       - 1096-secrets.yml
       - 3.6.1.yml
     release_date: '2026-12-11'
+  3.7.0:
+    changes:
+      minor_changes:
+        - acme_* modules - support ML-DSA account keys (https://github.com/ansible-collections/community.crypto/issues/1098,
+          https://github.com/ansible-collections/community.crypto/pull/1099, https://github.com/ansible-collections/community.crypto/pull/1100).
+      release_summary: Feature release.
+    fragments:
+      - 1099-acme-ml-dsa.yml
+      - 3.7.0.yml
+    release_date: '2026-12-16'
