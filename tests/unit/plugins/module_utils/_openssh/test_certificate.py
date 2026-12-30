@@ -589,4 +589,4 @@ def test_ed25519_certificate_signed_by_sk_ca_truncated_signature(
 
     cert = OpensshCertificate.load(str(cert_file))
     with pytest.raises(ValueError):
-        _ = cert.signature_type
+        assert cert.signature_type
