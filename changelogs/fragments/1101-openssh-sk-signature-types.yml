@@ -1,0 +1,2 @@
+bugfixes:
+  - "openssh_cert - support parsing OpenSSH certificates signed by FIDO/U2F security key CAs (``sk-ssh-ed25519@openssh.com`` and ``sk-ecdsa-sha2-nistp256@openssh.com``), fixing failures in diff mode (https://github.com/ansible-collections/community.crypto/issues/1101)."
