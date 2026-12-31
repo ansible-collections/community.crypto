@@ -217,6 +217,8 @@ class OpensshParser:
             signature_data["r"] = blob_parser.mpint()
             signature_data["s"] = blob_parser.mpint()
             if signature_type == b"sk-ecdsa-sha2-nistp256@openssh.com":
+                if blob_parser.remaining_bytes():
+                    raise ValueError("Unexpected trailing data in signature blob")
                 signature_data["flags"] = parser.ubyte()
                 signature_data["counter"] = parser.uint32()
                 if parser.remaining_bytes():
