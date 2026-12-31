@@ -293,6 +293,10 @@ def test_signature_data_sk_truncated_and_trailing(
         (b"sk-ssh-ed25519@openssh.com", b"\x00" * 32),
         (b"sk-ssh-ed25519@openssh.com", b"\x00" * 65),
         (b"sk-ecdsa-sha2-nistp256@openssh.com", _OpensshWriter().mpint(1).bytes()),
+        (
+            b"sk-ecdsa-sha2-nistp256@openssh.com",
+            _OpensshWriter().mpint(1).mpint(2).bytes() + b"\x00",
+        ),
     ],
 )
 def test_signature_data_invalid_blob(sig_type: bytes, bad_blob: bytes) -> None:
