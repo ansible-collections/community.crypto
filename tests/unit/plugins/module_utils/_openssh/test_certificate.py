@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import base64
 import pathlib
 
 import pytest
@@ -13,6 +14,13 @@ from ansible_collections.community.crypto.plugins.module_utils._openssh.certific
     OpensshCertificateOption,
     OpensshCertificateTimeParameters,
     parse_option_list,
+)
+from ansible_collections.community.crypto.plugins.module_utils._openssh.utils import (
+    OpensshParser,
+    _OpensshWriter,
+)
+from ansible_collections.community.crypto.plugins.modules.openssh_cert import (
+    get_cert_dict,
 )
 
 # Type: ssh-rsa-cert-v01@openssh.com user certificate
@@ -472,3 +480,113 @@ def test_parse_option_list_case_sensitivity() -> None:
 
     assert set(critical_options) == set()
     assert set(extensions) == set(extension_objects)
+
+
+def _build_ed25519_cert_line(ca_key_blob: bytes, sig_string: bytes) -> bytes:
+    cert_blob = (
+        _OpensshWriter()
+        .string(b"ssh-ed25519-cert-v01@openssh.com")
+        .string(b"\x00" * 32)
+        .string(b"\x03" * 32)
+        .uint64(1)
+        .uint32(1)
+        .string(b"sk-test")
+        .string_list([b"alice"])
+        .uint64(0)
+        .uint64(0xFFFFFFFFFFFFFFFF)
+        .option_list([])
+        .option_list([])
+        .string(b"")
+        .string(ca_key_blob)
+        .string(sig_string)
+        .bytes()
+    )
+    return (
+        b"ssh-ed25519-cert-v01@openssh.com "
+        + base64.b64encode(cert_blob)
+        + b" alice@example\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "sig_type,sig_blob,ca_key_blob",
+    [
+        (
+            b"sk-ssh-ed25519@openssh.com",
+            bytes(range(64)),
+            _OpensshWriter()
+            .string(b"sk-ssh-ed25519@openssh.com")
+            .string(b"\x01" * 32)
+            .string(b"ssh:")
+            .bytes(),
+        ),
+        (
+            b"sk-ecdsa-sha2-nistp256@openssh.com",
+            _OpensshWriter().mpint(0x1234).mpint(0x5678).bytes(),
+            _OpensshWriter()
+            .string(b"sk-ecdsa-sha2-nistp256@openssh.com")
+            .string(b"nistp256")
+            .string(b"\x04" + b"\x02" * 64)
+            .string(b"ssh:")
+            .bytes(),
+        ),
+    ],
+)
+def test_ed25519_certificate_signed_by_sk_ca(
+    tmp_path: pathlib.Path,
+    sig_type: bytes,
+    sig_blob: bytes,
+    ca_key_blob: bytes,
+) -> None:
+    sig_string = (
+        _OpensshWriter().string(sig_type).string(sig_blob).ubyte(0x01).uint32(7).bytes()
+    )
+    cert_file = tmp_path / "id_ed25519-cert.pub"
+    cert_file.write_bytes(_build_ed25519_cert_line(ca_key_blob, sig_string))
+
+    cert = OpensshCertificate.load(str(cert_file))
+    assert cert.type_string == "ssh-ed25519-cert-v01@openssh.com"
+    assert cert.type == "user"
+    assert cert.serial == 1
+    assert cert.key_id == "sk-test"
+    assert cert.principals == ["alice"]
+    assert cert.signature_type == sig_type.decode("ascii")
+    assert cert.signing_key.startswith("SHA256:")
+
+    parsed_sig = OpensshParser.signature_data(signature_string=cert.signature)
+    assert parsed_sig["flags"] == 0x01
+    assert parsed_sig["counter"] == 7
+
+    cert_dict = cert.to_dict()
+    assert cert_dict["identifier"] == "sk-test"
+    assert cert_dict["principals"] == ["alice"]
+    assert cert_dict["signing_key"] == cert.signing_key
+
+    diff_dict = get_cert_dict(cert)
+    assert "nonce" not in diff_dict
+    assert diff_dict["signature_algorithm"] == sig_type.decode("ascii")
+    assert diff_dict["identifier"] == "sk-test"
+
+
+def test_ed25519_certificate_signed_by_sk_ca_truncated_signature(
+    tmp_path: pathlib.Path,
+) -> None:
+    ca_key_blob = (
+        _OpensshWriter()
+        .string(b"sk-ssh-ed25519@openssh.com")
+        .string(b"\x01" * 32)
+        .string(b"ssh:")
+        .bytes()
+    )
+    truncated_sig = (
+        _OpensshWriter()
+        .string(b"sk-ssh-ed25519@openssh.com")
+        .string(bytes(range(64)))
+        .bytes()
+    )
+    cert_file = tmp_path / "id_ed25519-cert.pub"
+    cert_file.write_bytes(_build_ed25519_cert_line(ca_key_blob, truncated_sig))
+
+    cert = OpensshCertificate.load(str(cert_file))
+    with pytest.raises(ValueError):
+        assert cert.signature_type

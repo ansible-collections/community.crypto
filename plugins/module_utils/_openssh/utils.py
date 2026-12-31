@@ -20,6 +20,7 @@ from struct import Struct
 # https://datatracker.ietf.org/doc/html/rfc4253
 # https://datatracker.ietf.org/doc/html/rfc5656
 # https://datatracker.ietf.org/doc/html/rfc8032
+# https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f
 #
 # Inspired by:
 # ------------
@@ -87,6 +88,7 @@ class OpensshParser:
     """Parser for OpenSSH encoded objects"""
 
     BOOLEAN_OFFSET = 1
+    UBYTE_OFFSET = 1
     UINT32_OFFSET = 4
     UINT64_OFFSET = 8
 
@@ -101,6 +103,13 @@ class OpensshParser:
         next_pos = self._check_position(self.BOOLEAN_OFFSET)
 
         value: bool = _BOOLEAN.unpack(self._data[self._pos : next_pos])[0]
+        self._pos = next_pos
+        return value
+
+    def ubyte(self) -> int:
+        next_pos = self._check_position(self.UBYTE_OFFSET)
+
+        value: int = _UBYTE.unpack(self._data[self._pos : next_pos])[0]
         self._pos = next_pos
         return value
 
@@ -201,14 +210,33 @@ class OpensshParser:
             b"ecdsa-sha2-nistp256",
             b"ecdsa-sha2-nistp384",
             b"ecdsa-sha2-nistp521",
+            b"sk-ecdsa-sha2-nistp256@openssh.com",
         ):
             # https://datatracker.ietf.org/doc/html/rfc5656#section-3.1.2
+            # https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f
             signature_data["r"] = blob_parser.mpint()
             signature_data["s"] = blob_parser.mpint()
-        elif signature_type == b"ssh-ed25519":
+            if signature_type == b"sk-ecdsa-sha2-nistp256@openssh.com":
+                if blob_parser.remaining_bytes():
+                    raise ValueError("Unexpected trailing data in signature blob")
+                signature_data["flags"] = parser.ubyte()
+                signature_data["counter"] = parser.uint32()
+                if parser.remaining_bytes():
+                    raise ValueError("Unexpected trailing data in signature")
+        elif signature_type in (b"ssh-ed25519", b"sk-ssh-ed25519@openssh.com"):
             # https://datatracker.ietf.org/doc/html/rfc8032#section-5.1.2
+            # https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f
+            if len(signature_blob) != 64:
+                raise ValueError(
+                    f"Invalid signature blob length {len(signature_blob)}, expected 64 bytes"
+                )
             signature_data["R"] = cls._big_int(signature_blob[:32], "little")
             signature_data["S"] = cls._big_int(signature_blob[32:], "little")
+            if signature_type == b"sk-ssh-ed25519@openssh.com":
+                signature_data["flags"] = parser.ubyte()
+                signature_data["counter"] = parser.uint32()
+                if parser.remaining_bytes():
+                    raise ValueError("Unexpected trailing data in signature")
         else:
             raise ValueError(f"{signature_type!r} is not a valid signature type")
 
@@ -254,6 +282,18 @@ class _OpensshWriter:
             raise TypeError(f"Value must be of type bool not {type(value)}")
 
         self._buff.extend(_BOOLEAN.pack(value))
+
+        return self
+
+    def ubyte(self, value: int) -> t.Self:
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError(f"Value must be of type int not {type(value)}")
+        if value < 0 or value > _UBYTE_MAX:
+            raise ValueError(
+                f"Value must be an integer between 0 and {_UBYTE_MAX} inclusive"
+            )
+
+        self._buff.extend(_UBYTE.pack(value))
 
         return self
 
